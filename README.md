@@ -1,14 +1,46 @@
-# Описание
-Полезные инструменты для головного устройства Geely Monjaro 2023-2024г, ряд функций актуальны и для ресталингов и даже других авто. Я проверял работу на Geely Monjaro 2023-2024г с прошивкой 2.0+.
-Имеет следующий функционал:
-1) Разблокировка переключателя USB ADB в инженерном меню.
-2) Автоматическая разблокировка переключателя при запуске Android. Смысл этой функции в том, что разработчики прошивки блокируют переключатель при запуске Andoid.
-3) Консоль ADB с минимальным функционалом для работы прямо на ГУ авто.
-4) Вкладка с командами, которые можно сохранять для дальнейшего быстрого использования.
-5) Быстрый вход в "Инженерное меню" и "Настройки Android"
+# Monjaro Tools 2.2
 
-# Скриншоты
-<img width="1920" height="720" alt="Screenshot_20261223-164841" src="https://github.com/user-attachments/assets/8c06f005-5a88-404a-90c1-203437d3157e" />
-<img width="1920" height="720" alt="Screenshot_20261223-164847" src="https://github.com/user-attachments/assets/5368ed9f-260b-4d52-95ff-2fd87f588fca" />
-<img width="1920" height="720" alt="Screenshot_20261223-164853" src="https://github.com/user-attachments/assets/b2907bc9-0cb8-43e5-b84f-3d94dd8af727" />
-<img width="1920" height="720" alt="Screenshot_20261223-165001" src="https://github.com/user-attachments/assets/8f778561-051a-4652-bb56-cd7ff5d598f9" />
+Утилита для головного устройства Geely Monjaro. Включает ADB Shell, Local Shell, список сохранённых команд и экспорт журнала в TXT. При включённой автоактивации фоновая служба пытается восстановить настройку ADB после её отключения.
+
+Пакет `app.monjaro.tools`, versionCode 20200, Android 8.0 и выше (API 26), target API 28.
+
+## Сборка
+
+Откройте терминал в корне проекта. Для сборки с готовыми DEX-файлами Android SDK не требуется. Проверено с Python 3.12. Достаточно стандартной библиотеки Python. На Windows вместо python можно использовать py -3.
+
+```
+python build.py
+python verify.py
+```
+
+Сборка создаёт unsigned.apk и перезаписывает предыдущий файл с этим именем. Скрипт verify.py проверяет структуру основного DEX и манифеста. Перед установкой подпишите APK своим ключом. Пример для Android SDK Build Tools в PATH с заменой имени хранилища на своё
+
+```
+zipalign -f 4 unsigned.apk aligned.apk
+apksigner sign --ks my-key.jks --out Monjaro-Tools-v2.2.apk aligned.apk
+apksigner verify --verbose Monjaro-Tools-v2.2.apk
+```
+
+Пароль вводится по запросу. Для обновления поверх установленного приложения нужен тот же ключ подписи. Удаление приложения может привести к потере сохранённых команд. Ключи в репозиторий не входят.
+
+## Состав
+
+- build.py генерирует AndroidManifest.xml, ресурсы и classes.dex, включая Android-часть приложения и мост WebView. Это собственный сборщик без Gradle.
+- ui.html содержит разметку, стили и весь JavaScript интерфейса. Изменения вносятся прямо сюда.
+- icon.png — значок приложения.
+- classes2.dex — готовая сторонняя библиотека AdbLib. Её Java-исходники в репозиторий не входят. Условия распространения приведены в AdbLib.txt.
+- java/ — автоактивация (сервис, автозапуск, мост window.Auto). Готовый результат лежит в classes3.dex. Скрипт `build.py` берёт этот файл как есть.
+
+## После изменений в java/
+
+Для пересборки `classes3.dex` нужны JDK с `javac`, `android.jar` из Android SDK Platform API 28 или новее и `d8` либо `dx` в PATH. Укажите путь к своему android.jar.
+
+```sh
+python build_java.py "путь/к/android.jar"
+python build.py
+python verify.py
+```
+
+## Перед публикацией
+
+Храните ключи подписи и пароли вне репозитория. Проверьте список файлов командой `git status`. Условия распространения AdbLib приведены в [AdbLib.txt](AdbLib.txt).
